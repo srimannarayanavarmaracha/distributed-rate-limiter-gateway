@@ -30,7 +30,7 @@ ratelimiter:
     enabled: ${RATELIMITER_REDIS_ENABLED:false}
   admin:
     username: ${RATELIMITER_ADMIN_USERNAME:admin}
-    password: ${RATELIMITER_ADMIN_PASSWORD:local-dev-only-change-this-password}
+    password: ${RATELIMITER_ADMIN_PASSWORD}
 
 management:
   endpoints:
