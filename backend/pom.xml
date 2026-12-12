@@ -8,7 +8,7 @@
         <version>4.2.0</version>
         <relativePath/>
     </parent>
-    <groupId>com.sriman.ratelimiter</groupId>
+    <groupId>com.srimannarayana.ratelimiter</groupId>
     <artifactId>rate-limiter-gateway</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>rate-limiter-gateway</name>
