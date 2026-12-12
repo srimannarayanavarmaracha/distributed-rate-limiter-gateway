@@ -1,7 +1,4 @@
 spring:
-  config:
-    activate:
-      on-profile: production
   datasource:
     url: ${DB_URL}
     driver-class-name: org.postgresql.Driver
