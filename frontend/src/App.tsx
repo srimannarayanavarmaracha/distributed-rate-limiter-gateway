@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 type AlgorithmType = 'TOKEN_BUCKET' | 'SLIDING_WINDOW';
 interface RateLimitRule {
@@ -49,10 +49,6 @@ export default function App() {
     if (summaryRes.ok) setSummary(await summaryRes.json());
     setAdminMessage(rulesRes.ok && summaryRes.ok ? 'Administrator access verified.' : 'Unable to load administrative data.');
   }
-
-  useEffect(() => {
-    if (adminUsername && adminPassword) refresh().catch(() => setAdminMessage('Could not reach the backend.'));
-  }, [adminUsername, adminPassword]);
 
   async function fireBurst() {
     const out: ProbeResult[] = [];
