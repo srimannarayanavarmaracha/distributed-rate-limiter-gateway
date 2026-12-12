@@ -18,8 +18,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest(properties = {
-    "ratelimiter.admin.username=test-admin",
-    "ratelimiter.admin.password=test-admin-password-123"
+    "RATELIMITER_ADMIN_USERNAME=test-admin",
+    "RATELIMITER_ADMIN_PASSWORD=test-admin-password-123"
 })
 class RateLimitIntegrationTest {
     @Autowired private WebApplicationContext context;
