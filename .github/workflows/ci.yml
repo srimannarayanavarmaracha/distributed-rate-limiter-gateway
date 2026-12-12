@@ -41,3 +41,16 @@ jobs:
       - name: Build frontend
         working-directory: ./frontend
         run: npm run build
+
+  compose-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate Compose and PostgreSQL bootstrap script
+        run: |
+          docker compose config --quiet
+          sh -n docker/postgres/init/01-create-app-user.sh
+        env:
+          POSTGRES_ADMIN_PASSWORD: local-validation-postgres-admin-password
+          DB_PASSWORD: local-validation-application-password
+          RATELIMITER_ADMIN_PASSWORD: local-validation-admin-password
