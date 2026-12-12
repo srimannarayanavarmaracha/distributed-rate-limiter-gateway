@@ -1,30 +1,40 @@
 package com.sriman.ratelimiter.web;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.sriman.ratelimiter.engine.LocalTokenBucketRateLimiterEngine;
+import com.sriman.ratelimiter.filter.RateLimitFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest(properties = {
     "ratelimiter.admin.username=test-admin",
     "ratelimiter.admin.password=test-admin-password-123"
 })
-@AutoConfigureMockMvc
 class RateLimitIntegrationTest {
-    @Autowired private MockMvc mockMvc;
+    @Autowired private WebApplicationContext context;
+    @Autowired private RateLimitFilter rateLimitFilter;
     @Autowired private LocalTokenBucketRateLimiterEngine localEngine;
+    private MockMvc mockMvc;
 
     @BeforeEach
-    void setUp() { localEngine.clear(); }
+    void setUp() {
+        localEngine.clear();
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+            .apply(springSecurity())
+            .addFilters(rateLimitFilter)
+            .build();
+    }
 
     @Test
     void demoEndpointShouldEnforceSeededLimitAndReturn429WithHeaders() throws Exception {
