@@ -15,13 +15,9 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Enforces configured rate limit rules on protected gateway routes and injects
- * standard X-RateLimit-* and Retry-After response headers.
- */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
-
+    private static final int MAX_CLIENT_KEY_LENGTH = 128;
     private final RateLimitRuleService ruleService;
     private final RateLimitEvaluationService evaluationService;
 
@@ -32,30 +28,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI();
-        return !path.startsWith("/api/v1/demo/");
+        return !request.getRequestURI().startsWith("/api/v1/demo/");
     }
 
     @Override
-    protected void doFilterInternal(
-        HttpServletRequest request,
-        HttpServletResponse response,
-        FilterChain filterChain
-    ) throws ServletException, IOException {
-        Optional<RateLimitRule> ruleOpt = ruleService.findMatchingRule(
-            request.getRequestURI(),
-            request.getMethod()
-        );
-
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+        throws ServletException, IOException {
+        Optional<RateLimitRule> ruleOpt = ruleService.findMatchingRule(request.getRequestURI(), request.getMethod());
         if (ruleOpt.isEmpty()) {
-            filterChain.doFilter(request, response);
+            chain.doFilter(request, response);
             return;
         }
 
         RateLimitRule rule = ruleOpt.get();
-        String clientKey = resolveClientKey(request);
-        RateLimitDecision decision = evaluationService.evaluate(clientKey, rule);
-
+        RateLimitDecision decision = evaluationService.evaluate(resolveClientKey(request), rule);
         response.setHeader("X-RateLimit-Limit", String.valueOf(decision.limit()));
         response.setHeader("X-RateLimit-Remaining", String.valueOf(decision.remaining()));
         response.setHeader("X-RateLimit-Reset", String.valueOf(decision.resetEpochSeconds()));
@@ -67,23 +53,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             response.getWriter().write("""
-                {"type":"https://httpstatuses.com/429","title":"Too Many Requests","status":429,"detail":"Rate limit exceeded for rule '%s'. Retry after %d seconds."}"""
-                .formatted(rule.getName(), decision.retryAfterSeconds()));
+                {"type":"about:blank","title":"Too Many Requests","status":429,"detail":"Rate limit exceeded. Retry after %d seconds."}
+                """.formatted(decision.retryAfterSeconds()));
             return;
         }
-
-        filterChain.doFilter(request, response);
+        chain.doFilter(request, response);
     }
 
     private String resolveClientKey(HttpServletRequest request) {
-        String apiKey = request.getHeader("X-Client-Id");
-        if (apiKey != null && !apiKey.isBlank()) {
-            return apiKey.trim();
+        // X-Client-Id is a caller-controlled partition key for demonstrations, not an authenticated identity.
+        String supplied = request.getHeader("X-Client-Id");
+        if (supplied != null && !supplied.isBlank() && supplied.length() <= MAX_CLIENT_KEY_LENGTH) {
+            return supplied.trim();
         }
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+        // Never trust X-Forwarded-For directly: only a configured, trusted proxy may establish client IP.
         return request.getRemoteAddr();
     }
 }
