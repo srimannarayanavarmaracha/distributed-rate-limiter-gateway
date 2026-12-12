@@ -21,6 +21,16 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+ratelimiter:
+  redis:
+    enabled: ${RATELIMITER_REDIS_ENABLED:false}
+  admin:
+    username: ${RATELIMITER_ADMIN_USERNAME:admin}
+    password: ${RATELIMITER_ADMIN_PASSWORD:local-dev-only-change-this-password}
 
 management:
   endpoints:
@@ -29,8 +39,4 @@ management:
         include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: always
-
-ratelimiter:
-  redis:
-    enabled: ${RATELIMITER_REDIS_ENABLED:false}
+      show-details: never
