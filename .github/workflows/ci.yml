@@ -6,29 +6,51 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   backend-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
-          cache: 'maven'
-      - name: Run Backend Unit & Integration Tests
+          cache: maven
+      - name: Run backend tests
         working-directory: ./backend
-        run: chmod +x mvnw && ./mvnw test
+        run: chmod +x mvnw && ./mvnw --batch-mode verify
 
-  frontend-build:
+  frontend-quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: npm
           cache-dependency-path: ./frontend/package-lock.json
-      - name: Install & Build React Console
+      - name: Install locked dependencies
         working-directory: ./frontend
-        run: npm ci && npm run build
+        run: npm ci
+      - name: Audit production dependencies
+        working-directory: ./frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Build frontend
+        working-directory: ./frontend
+        run: npm run build
+
+  compose-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate Compose and PostgreSQL bootstrap script
+        run: |
+          docker compose config --quiet
+          sh -n docker/postgres/init/01-create-app-user.sh
+        env:
+          POSTGRES_ADMIN_PASSWORD: local-validation-postgres-admin-password
+          DB_PASSWORD: local-validation-application-password
+          RATELIMITER_ADMIN_PASSWORD: local-validation-admin-password
